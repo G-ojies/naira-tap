@@ -1,50 +1,102 @@
-# Welcome to your Expo app 👋
+# Naira Tap
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Set your price in naira. Your customer pays with the token they already hold.
 
-## Get started
+Naira Tap is an Android app for small shops that want to take crypto without doing the maths. The shop types a price in NGN (or USD, GHS, KES) and picks which tokens it accepts. The app shows a Solana Pay code. The customer scans it, connects their wallet with Mobile Wallet Adapter, and picks a token. Naira Tap quotes the exact amount from live CoinGecko prices, checks that the token has enough real liquidity for the shop to sell it, locks the rate for 60 seconds, and the customer signs the transfer in their wallet. The shop's phone buzzes and shows a notification when the payment lands on chain.
 
-1. Install dependencies
+Built from 1 Dec 2026 for the Long Tail hackathon (CoinGecko API x Superteam, Seeker Mobile Apps track).
 
-   ```bash
-   npm install
-   ```
+## Who it is for
 
-2. Start the app
+A market stall, a provisions shop, a barber. They think in naira and need a price that is right at the moment of payment. Their customers hold SOL, USDC, SKR or a meme token, not naira. Today the shop has to look up a price, do the sum on a calculator, and hope the token can be sold later. Naira Tap does all three on the phone in the shop's hand.
 
-   ```bash
-   npx expo start
-   ```
+## What works
 
-In the output, you'll find options to open the app in a
+- Merchant mode: number pad price entry in NGN, USD, GHS or KES; accepted token list; shop name and payout wallet saved on the phone.
+- Solana Pay code: a standard `solana:` transfer request with a fresh reference key, drawn as a QR code.
+- Customer mode: camera QR scan (or "Customer pays on this phone" for one-phone checkout), MWA wallet connect, live quote per token, wallet balances, 60 second rate lock with countdown.
+- Liquidity check: each token's top pools against SOL, USDC or USDT must hold at least $10,000, and the payment must be under 2% of the deepest pool. Tokens that fail are refused with a plain reason.
+- Payment: the customer signs one transaction in their wallet (MWA `signAndSendTransactions`): a transfer that carries the Solana Pay reference key, plus a memo with the quote.
+- Detection: the shop's screen polls Solana RPC for the reference key every 3 seconds, reads the amount received, buzzes, and posts a local notification. It then values what arrived at the live CoinGecko price.
+- Haptics on every key press, token pick, refusal, and payment.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Honest limits
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- It runs on **devnet**. The customer pays with devnet test tokens: devnet SOL, a test USDC mint, and test mints for SKR, BONK and JOB. Each test token is priced as the real mainnet token, so every price and pool figure on screen is a real CoinGecko number.
+- The shop receives the token the customer paid with. On mainnet this would route through a swap to USDC. That swap is not built.
+- Seeker Genesis Token checks are not built.
 
-## Get a fresh project
+## How CoinGecko API is used
 
-When you're ready, run:
+The app never holds an API key. It calls one small proxy we control (`proxy/`, deployed on Vercel). The proxy holds `COINGECKO_API_KEY` and calls CoinGecko. Without a key it falls back to the keyless public API, with the same data.
+
+One request, `GET /api/quote?vs=ngn&amount=5000&tokens=<mint>[:<coingeckoId>],...`, returns everything a checkout needs. Behind it the proxy calls:
+
+| Endpoint | Used for |
+|---|---|
+| `/simple/price?ids=solana,usd-coin,seeker&vs_currencies=ngn,usd` | Listed coins priced straight in the shop's currency |
+| `/onchain/simple/networks/solana/token_price/{addresses}` | Long-tail SPL tokens priced by mint (BONK and JOB here, any SPL token in general) |
+| `/exchange_rates` | Converting onchain USD prices into NGN, GHS or KES |
+| `/onchain/networks/solana/tokens/{address}/pools` | The liquidity check: top pools, reserve in USD, DEX, 24h volume |
+
+Only pools against SOL, USDC or USDT count toward liquidity, because a pool against an unknown token can show a huge fake reserve.
+
+Responses are cached in the proxy (prices 30 s, pools 5 min, exchange rates 10 min) and at the Vercel edge for 15 s. Payment detection reads Solana RPC only, never CoinGecko. Every screen that shows CoinGecko data shows "Data by CoinGecko API", linked to https://www.coingecko.com/en/api.
+
+## How Solana Mobile is used
+
+- Scaffolded with `npx solana-mobile@latest create` from the `expo-web3js-minimal` template (Expo, React Native, web3.js).
+- Mobile Wallet Adapter through `@wallet-ui/react-native-web3js`: connect, then `signAndSendTransactions` for the payment. The template's sign-in, sign-message and send-transaction checks are kept under "Wallet tools".
+- Solana Pay transfer requests with a reference key, created and read in `lib/solana-pay.ts`.
+- Phone features: camera QR scanning (`expo-camera`), haptics (`expo-haptics`), local notifications when a payment lands (`expo-notifications`).
+- SKR, the Seeker token, is an accepted token, priced live from CoinGecko.
+
+## Screenshots
+
+See `docs/screenshots/`.
+
+## Install the APK
+
+Download `naira-tap-devnet.apk` from the release, install it on an Android phone, and use any MWA wallet set to devnet (for example Solflare, or the Solana Mobile fake wallet). To pay you need devnet SOL from https://faucet.solana.com. The test token mints are listed in `constants/tokens.ts`.
+
+## Setup (build from source)
+
+Needs Node 22, JDK 17, and the Android SDK.
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env      # only the proxy uses the key
+npm run android           # builds a dev client and starts Metro
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The app reads the proxy URL from `EXPO_PUBLIC_PROXY_URL` and defaults to the deployed proxy.
 
-## Learn more
+Release APK:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npx expo prebuild -p android
+cd android && ./gradlew assembleRelease
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### Proxy
 
-## Join the community
+```bash
+cd proxy
+vercel link
+vercel env add COINGECKO_API_KEY   # production and preview
+vercel deploy --prod
+```
 
-Join our community of developers creating universal apps.
+`MIN_LIQUIDITY_USD` (default 10000) sets the liquidity floor.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### Pay a request from the command line
+
+`scripts/pay-request.ts` pays a Naira Tap link from a keypair file on devnet, using the same code as the app. Handy for testing the shop side with one phone.
+
+```bash
+npx tsx scripts/pay-request.ts '<solana:... link>' SOL ~/path/to/devnet-keypair.json
+```
+
+## License
+
+MIT, see `LICENSE`.
