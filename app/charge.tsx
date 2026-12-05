@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { PublicKey } from '@solana/web3.js'
 import { c } from '@/constants/theme'
+import { stashLink } from '@/lib/handoff'
 import { AppConfig } from '@/constants/app-config'
 import { FIATS, FIAT_SIGN, Fiat, PAY_TOKENS } from '@/constants/tokens'
 import { Button, Card, Label, Notice } from '@/components/ui'
@@ -82,7 +83,7 @@ export default function Charge() {
       accept: shop.accept,
     })
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    router.push({ pathname: '/request', params: { url } })
+    router.push({ pathname: '/request', params: { link: stashLink(url) } })
   }
 
   return (

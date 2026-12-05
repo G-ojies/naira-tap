@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { c } from '@/constants/theme'
+import { readLink } from '@/lib/handoff'
 import { formatFiat, formatToken, PayToken, tokenBySymbol } from '@/constants/tokens'
 import { Button, Card, Label, Notice } from '@/components/ui'
 import { WalletBar } from '@/components/wallet-bar'
@@ -14,7 +15,7 @@ import { useNetwork } from '@/features/network/use-network'
 import { formatError } from '@/utils/format-error'
 
 function useNow(active: boolean) {
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!active) return
     const t = setInterval(() => setNow(Date.now()), 250)
@@ -29,7 +30,8 @@ function SourceTag({ q }: { q: TokenQuote }) {
 }
 
 export default function PayScreen() {
-  const { url } = useLocalSearchParams<{ url: string }>()
+  const { link } = useLocalSearchParams<{ link: string }>()
+  const url = readLink(link)
   const parsed = useMemo(() => {
     try {
       return { request: parseRequestUrl(String(url)), error: null }
@@ -70,11 +72,12 @@ export default function PayScreen() {
   }, [request, tokens])
 
   useEffect(() => {
-    loadQuote()
+    const t = setTimeout(loadQuote, 0)
+    return () => clearTimeout(t)
   }, [loadQuote])
 
   useEffect(() => {
-    if (!account) return setBalances(null)
+    if (!account) return
     fetchBalances(connection, account.address)
       .then(setBalances)
       .catch(() => setBalances(null))

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { c } from '@/constants/theme'
+import { readLink, stashLink } from '@/lib/handoff'
 import { formatFiat, formatToken } from '@/constants/tokens'
 import { Qr } from '@/components/qr'
 import { Button, Card, Label, Notice } from '@/components/ui'
@@ -16,7 +17,8 @@ import { useNetwork } from '@/features/network/use-network'
 type Valued = { value: number; priceFiat: number } | { error: string }
 
 export default function RequestScreen() {
-  const { url } = useLocalSearchParams<{ url: string }>()
+  const { link } = useLocalSearchParams<{ link: string }>()
+  const url = readLink(link)
   const request = useMemo(() => parseRequestUrl(String(url)), [url])
   const { connection } = useMobileWallet()
   const { getExplorerUrl } = useNetwork()
@@ -57,7 +59,7 @@ export default function RequestScreen() {
             .catch((e) => setValued({ error: String(e.message || e) }))
           return
         }
-      } catch (e: any) {
+      } catch {
         setRpcError('Cannot reach Solana right now. Still trying.')
       }
       setChecks((n) => n + 1)
@@ -93,7 +95,7 @@ export default function RequestScreen() {
                 At {formatFiat(valued.priceFiat, request.currency)} per {paid.token.symbol}, the live price of the real token.
               </Text>
               {enough === false ? (
-                <Notice tone="warn">The price moved since the customer's quote. This is below the asked price.</Notice>
+                <Notice tone="warn">The price moved since the customer’s quote. This is below the asked price.</Notice>
               ) : null}
               <CoinGeckoAttribution />
             </>
@@ -103,7 +105,7 @@ export default function RequestScreen() {
         </Card>
         {paid.memo ? (
           <Card>
-            <Label>Customer's note</Label>
+            <Label>Customer’s note</Label>
             <Text style={{ color: c.ink }}>{paid.memo.replace(/^\[\d+\]\s*/, '')}</Text>
           </Card>
         ) : null}
@@ -124,16 +126,16 @@ export default function RequestScreen() {
         <Text style={{ fontSize: 40, fontWeight: '900', color: c.ink }}>{formatFiat(request.fiatAmount, request.currency)}</Text>
         <Text style={{ color: c.muted }}>Pay with {request.accept.join(', ')}</Text>
       </View>
-      <Qr value={String(url)} size={280} />
+      <Qr value={url} size={320} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <ActivityIndicator color={c.green} />
         <Text style={{ color: c.ink, fontWeight: '600' }}>Waiting for payment</Text>
         <Text style={{ color: c.muted }}>· checked {checks}x</Text>
       </View>
       {rpcError ? <Notice tone="warn">{rpcError}</Notice> : null}
-      <Button title="Customer pays on this phone" onPress={() => router.push({ pathname: '/pay', params: { url: String(url) } })} />
+      <Button title="Customer pays on this phone" onPress={() => router.push({ pathname: '/pay', params: { link: stashLink(url) } })} />
       <Text style={{ color: c.muted, textAlign: 'center', fontSize: 13 }}>
-        A customer with Naira Tap scans this code. The app watches Solana for the payment's reference key and alerts you when it
+        A customer with Naira Tap scans this code. The app watches Solana for the payment’s reference key and alerts you when it
         lands.
       </Text>
       <Pressable onPress={() => router.back()}>

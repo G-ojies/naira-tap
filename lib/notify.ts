@@ -18,6 +18,7 @@ export function prepareNotifications() {
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('payments', {
           name: 'Payments',
+          // eslint-disable-next-line import/namespace
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 200, 100, 200],
         })

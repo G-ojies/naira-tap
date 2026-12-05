@@ -1,30 +1,34 @@
-// QR code drawn with plain Views, so no extra native module is needed.
-import React, { useMemo } from 'react'
+// QR code rendered as one SVG image (expo-image), so the phone draws a single view.
+import React, { memo, useMemo } from 'react'
 import { View } from 'react-native'
+import { Image } from 'expo-image'
 import QRCode from 'qrcode'
+import { Buffer } from 'buffer'
 
-export function Qr({ value, size = 260 }: { value: string; size?: number }) {
-  const matrix = useMemo(() => {
+function QrInner({ value, size = 300 }: { value: string; size?: number }) {
+  const uri = useMemo(() => {
     const m = QRCode.create(value, { errorCorrectionLevel: 'M' }).modules
-    const rows: boolean[][] = []
+    let path = ''
     for (let y = 0; y < m.size; y++) {
-      const row: boolean[] = []
-      for (let x = 0; x < m.size; x++) row.push(!!m.get(x, y))
-      rows.push(row)
+      let x = 0
+      while (x < m.size) {
+        if (m.get(x, y)) {
+          const start = x
+          while (x < m.size && m.get(x, y)) x++
+          path += `M${start} ${y}h${x - start}v1h-${x - start}z`
+        } else x++
+      }
     }
-    return rows
+    const q = 3
+    const n = m.size + q * 2
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${q} -${q} ${n} ${n}" shape-rendering="crispEdges"><rect x="-${q}" y="-${q}" width="${n}" height="${n}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`
+    return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`
   }, [value])
-  const margin = 3
-  const cell = Math.max(2, Math.floor(size / (matrix.length + margin * 2)))
   return (
-    <View style={{ backgroundColor: '#fff', padding: cell * margin, borderRadius: 16, alignSelf: 'center' }}>
-      {matrix.map((row, y) => (
-        <View key={y} style={{ flexDirection: 'row' }}>
-          {row.map((on, x) => (
-            <View key={x} style={{ width: cell, height: cell, backgroundColor: on ? '#000' : '#fff' }} />
-          ))}
-        </View>
-      ))}
+    <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 8, alignSelf: 'center' }}>
+      <Image source={{ uri }} style={{ width: size, height: size }} contentFit="contain" />
     </View>
   )
 }
+
+export const Qr = memo(QrInner)
