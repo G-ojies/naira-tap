@@ -60,7 +60,7 @@ async function simplePrice(ids, vs) {
 
 async function exchangeRates() {
   const path = '/exchange_rates'
-  return { data: await getJson(coinUrl(path), 300000), endpoint: path }
+  return { data: await getJson(coinUrl(path), 600000), endpoint: path }
 }
 
 async function onchainTokenPrice(network, addresses) {
@@ -70,7 +70,7 @@ async function onchainTokenPrice(network, addresses) {
 
 async function tokenTopPools(network, address) {
   const path = `/networks/${network}/tokens/${address}/pools?page=1`
-  return { data: await getJson(onchainUrl(path), 60000), endpoint: endpointLabel('onchain', '/networks/{network}/tokens/{address}/pools') }
+  return { data: await getJson(onchainUrl(path), 300000), endpoint: endpointLabel('onchain', '/networks/{network}/tokens/{address}/pools') }
 }
 
 async function tokenInfo(network, address) {

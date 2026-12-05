@@ -59,7 +59,8 @@ function liquidityVerdict(mint, pools, amountUsd) {
     reason = 'No pools against SOL, USDC or USDT found for this token on Solana. The shop could not swap it back to cash.'
   } else if (totalUsd < MIN_LIQUIDITY_USD) {
     ok = false
-    reason = `Its top pools hold about $${Math.round(totalUsd).toLocaleString('en-US')} in total. The shop needs at least $${MIN_LIQUIDITY_USD.toLocaleString('en-US')} so it can sell what it receives.`
+    const held = totalUsd < 1 ? 'less than $1' : `about $${Math.round(totalUsd).toLocaleString('en-US')}`
+    reason = `Its pools against SOL, USDC or USDT hold ${held} in total. The shop needs at least $${MIN_LIQUIDITY_USD.toLocaleString('en-US')} so it can sell what it receives.`
   } else if (amountUsd != null && deepest > 0 && amountUsd > deepest * MAX_SHARE_OF_POOL) {
     ok = false
     reason = `This payment would be more than ${MAX_SHARE_OF_POOL * 100}% of the biggest pool. Selling it would move the price too much.`
