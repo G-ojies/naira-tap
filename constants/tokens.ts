@@ -74,6 +74,10 @@ export const FIATS: Fiat[] = ['NGN', 'USD', 'GHS', 'KES']
 export const FIAT_SIGN: Record<Fiat, string> = { NGN: '₦', USD: '$', GHS: 'GH₵', KES: 'KSh ' }
 
 export function formatFiat(value: number, fiat: Fiat) {
+  if (value > 0 && value < 0.01) {
+    // Tiny unit prices, like one BONK in naira: show 3 significant digits.
+    return FIAT_SIGN[fiat] + value.toPrecision(3)
+  }
   const digits = fiat === 'USD' ? 2 : value < 100 ? 2 : 0
   return FIAT_SIGN[fiat] + value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 }

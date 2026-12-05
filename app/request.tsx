@@ -19,7 +19,13 @@ type Valued = { value: number; priceFiat: number } | { error: string }
 export default function RequestScreen() {
   const { link } = useLocalSearchParams<{ link: string }>()
   const url = readLink(link)
-  const request = useMemo(() => parseRequestUrl(String(url)), [url])
+  const request = useMemo(() => {
+    try {
+      return parseRequestUrl(url)
+    } catch {
+      return null
+    }
+  }, [url])
   const { connection } = useMobileWallet()
   const { getExplorerUrl } = useNetwork()
   const [paid, setPaid] = useState<FoundPayment | null>(null)
@@ -36,6 +42,7 @@ export default function RequestScreen() {
   useEffect(() => {
     stopped.current = false
     let timer: ReturnType<typeof setTimeout>
+    if (!request) return
     const tick = async () => {
       if (stopped.current) return
       try {
@@ -71,6 +78,17 @@ export default function RequestScreen() {
       clearTimeout(timer)
     }
   }, [connection, request])
+
+  if (!request) {
+    return (
+      <View style={{ padding: 16, gap: 12 }}>
+        <Notice tone="bad" title="This payment code is gone">
+          Make a new charge.
+        </Notice>
+        <Button title="Back to charge" onPress={() => router.back()} />
+      </View>
+    )
+  }
 
   if (paid) {
     const enough = valued && 'value' in valued ? valued.value >= request.fiatAmount * 0.98 : null

@@ -12,6 +12,7 @@ import { CoinGeckoAttribution } from '@/components/attribution'
 import { buildPaymentTx, fetchBalances, fromBaseUnits, parseRequestUrl, toBaseUnits } from '@/lib/solana-pay'
 import { fetchQuote, formatUsdShort, Quote, quoteFor, TokenQuote } from '@/lib/quote'
 import { useNetwork } from '@/features/network/use-network'
+import { accountKey } from '@/utils/account-key'
 import { formatError } from '@/utils/format-error'
 
 function useNow(active: boolean) {
@@ -40,7 +41,7 @@ export default function PayScreen() {
     }
   }, [url])
   const request = parsed.request
-  const { account, connection, signAndSendTransactions } = useMobileWallet()
+  const { account, connection, signAndSendTransactions, disconnect } = useMobileWallet()
   const { getExplorerUrl } = useNetwork()
   const tokens = useMemo(
     () => (request ? request.accept.map((s) => tokenBySymbol(s)).filter((t): t is PayToken => !!t) : []),
@@ -59,6 +60,7 @@ export default function PayScreen() {
     if (!request) return
     setLoadingQuote(true)
     setQuoteError(null)
+    setSendError(null)
     try {
       const q = await fetchQuote(request.currency, request.fiatAmount, tokens)
       setQuote(q)
@@ -78,9 +80,12 @@ export default function PayScreen() {
 
   useEffect(() => {
     if (!account) return
-    fetchBalances(connection, account.address)
+    fetchBalances(connection, accountKey(account))
       .then(setBalances)
-      .catch(() => setBalances(null))
+      .catch((e) => {
+        console.warn('balances', e, (e as Error)?.stack)
+        setBalances(null)
+      })
   }, [account, connection, done])
 
   const lockMs = (quote?.validForSeconds ?? 60) * 1000
@@ -121,7 +126,7 @@ export default function PayScreen() {
       const memo = `Naira Tap: ${formatFiat(request.fiatAmount, request.currency)} = ${amount} ${token.symbol} at CoinGecko ${quote.fetchedAt}`
       const { tx, minContextSlot, latestBlockhash } = await buildPaymentTx({
         connection,
-        payer: account.address,
+        payer: accountKey(account),
         request,
         token,
         units,
@@ -132,8 +137,16 @@ export default function PayScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setDone({ signature, token, amount })
     } catch (e) {
+      console.warn('pay', e, (e as Error)?.stack)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      setSendError(formatError(e))
+      const msg = formatError(e)
+      if (/Cancellation|authoriz|auth token/i.test(msg)) {
+        // The wallet session ended (some wallets expire it). Start a fresh one.
+        await disconnect().catch(() => {})
+        setSendError('The wallet closed the request. Connect your wallet again, then pay.')
+      } else {
+        setSendError(msg)
+      }
     } finally {
       setSending(false)
     }
@@ -236,7 +249,7 @@ export default function PayScreen() {
                   </Notice>
                 ) : (
                   <Text style={{ color: c.green, fontSize: 13 }}>
-                    Liquidity OK: {formatUsdShort(tq.liquidity.totalReserveUsd)} in its top SOL/USDC pools
+                    Liquidity OK: {formatUsdShort(tq.liquidity.totalReserveUsd)} in pools against SOL, USDC or USDT
                   </Text>
                 )}
                 {account && balances ? (

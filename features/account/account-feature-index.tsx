@@ -9,22 +9,24 @@ import { AccountFeatureSignTransaction } from '@/features/account/account-featur
 import { AccountFeatureSignIn } from '@/features/account/account-feature-sign-in'
 import { AccountFeatureDisconnect } from '@/features/account/account-feature-disconnect'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
+import { accountKey } from '@/utils/account-key'
 
 export function AccountFeatureIndex() {
   const { account } = useMobileWallet()
+  const address = account ? accountKey(account) : null
 
   return (
     <View style={appStyles.stack}>
       <Text style={appStyles.title}>Account</Text>
-      {account ? (
+      {account && address ? (
         <View style={appStyles.stack}>
           <View style={appStyles.card}>
-            <Text>Connected to {ellipsify(account.address.toString(), 8)}</Text>
-            <AccountFeatureGetBalance address={account.address} />
+            <Text>Connected to {ellipsify(address.toString(), 8)}</Text>
+            <AccountFeatureGetBalance address={address} />
           </View>
-          <AccountFeatureSignIn address={account.address} />
-          <AccountFeatureSignMessage address={account.address} />
-          <AccountFeatureSignTransaction address={account.address} />
+          <AccountFeatureSignIn address={address} />
+          <AccountFeatureSignMessage address={address} />
+          <AccountFeatureSignTransaction address={address} />
           <AccountFeatureDisconnect />
         </View>
       ) : (
