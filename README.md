@@ -113,4 +113,4 @@ npx tsx scripts/pay-request.ts '<solana:... link>' SOL ~/path/to/devnet-keypair.
 
 ## License
 
-MIT, see `LICENSE`.
+Apache 2.0 (from the template), see `LICENSE`.
