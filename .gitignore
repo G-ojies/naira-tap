@@ -61,3 +61,6 @@ BRIEF.md
 /ios
 *.apk
 *.aab
+
+# built APKs
+dist/

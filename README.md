@@ -19,6 +19,7 @@ A market stall, a provisions shop, a barber. They think in naira and need a pric
 - Payment: the customer signs one transaction in their wallet (MWA `signAndSendTransactions`): a transfer that carries the Solana Pay reference key, plus a memo with the quote.
 - Detection: the shop's screen polls Solana RPC for the reference key every 3 seconds, reads the amount received, buzzes, and posts a local notification. It then values what arrived at the live CoinGecko price.
 - Haptics on every key press, token pick, refusal, and payment.
+- If the wallet session ends or the wallet is too slow to send, nothing is paid and the app asks you to try again.
 
 ## Honest limits
 
@@ -28,7 +29,7 @@ A market stall, a provisions shop, a barber. They think in naira and need a pric
 
 ## How CoinGecko API is used
 
-The app never holds an API key. It calls one small proxy we control (`proxy/`, deployed on Vercel). The proxy holds `COINGECKO_API_KEY` and calls CoinGecko. Without a key it falls back to the keyless public API, with the same data.
+The app never holds an API key. It calls one small proxy we control (`proxy/`, deployed on Vercel at https://naira-tap-proxy.vercel.app). The proxy holds `COINGECKO_API_KEY` and calls CoinGecko. Without a key it falls back to the keyless public API, with the same data.
 
 One request, `GET /api/quote?vs=ngn&amount=5000&tokens=<mint>[:<coingeckoId>],...`, returns everything a checkout needs. Behind it the proxy calls:
 
@@ -53,11 +54,24 @@ Responses are cached in the proxy (prices 30 s, pools 5 min, exchange rates 10 m
 
 ## Screenshots
 
-See `docs/screenshots/`.
+| Charge | Payment code | Pay | Paid |
+|---|---|---|---|
+| ![Charge screen with number pad and accepted tokens](docs/screenshots/1-charge.png) | ![Solana Pay QR code waiting for payment](docs/screenshots/2-payment-code.png) | ![Live CoinGecko quote per token with liquidity check and rate lock](docs/screenshots/3-pay-quote.png) | ![Payment received with value at the live price](docs/screenshots/4-payment-received.png) |
 
-## Install the APK
+All four are from the release APK on an Android emulator, paying with the Solana Mobile mock wallet on devnet.
 
-Download `naira-tap-devnet.apk` from the release, install it on an Android phone, and use any MWA wallet set to devnet (for example Solflare, or the Solana Mobile fake wallet). To pay you need devnet SOL from https://faucet.solana.com. The test token mints are listed in `constants/tokens.ts`.
+## Try it from the APK
+
+1. Install the APK from the GitHub release on an Android phone (arm64) or emulator (x86_64).
+2. Install a Mobile Wallet Adapter wallet and switch it to **devnet**. Get devnet SOL from https://faucet.solana.com.
+3. Open Naira Tap, tap **Connect wallet**, approve in the wallet.
+4. Tap **Charge a customer**, type a price (for example 4500), tap **Create payment code**.
+5. Tap **Customer pays on this phone** (or scan the code from a second phone with **Scan to pay**).
+6. Pick SOL, tap **Pay**, approve in the wallet. The shop screen switches to **Payment received** and the phone shows a notification.
+
+Paying with SOL works from any devnet wallet. USDC, SKR, BONK and JOB on devnet are test mints we created (listed in `constants/tokens.ts`), so a fresh wallet will not hold them; the app shows "not enough" for those. To see a refusal, charge a large amount such as ₦7,000,000: BONK and JOB are refused because the payment would be too big for their pools.
+
+By default, payments go to a demo shop wallet on devnet. Under **Paid into** the shop can switch to its own connected wallet or type an address.
 
 ## Setup (build from source)
 
