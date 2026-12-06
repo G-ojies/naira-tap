@@ -62,7 +62,7 @@ All four are from the release APK on an Android emulator, paying with the Solana
 
 ## Try it from the APK
 
-1. Install the APK from the GitHub release on an Android phone (arm64) or emulator (x86_64).
+1. Install the APK from the [GitHub release](https://github.com/G-ojies/naira-tap/releases/tag/v1.0.0-devnet) ([direct download](https://github.com/G-ojies/naira-tap/releases/download/v1.0.0-devnet/naira-tap-v1.0.0-devnet.apk)) on an Android phone (arm64) or emulator (x86_64).
 2. Install a Mobile Wallet Adapter wallet and switch it to **devnet**. Get devnet SOL from https://faucet.solana.com.
 3. Open Naira Tap, tap **Connect wallet**, approve in the wallet.
 4. Tap **Charge a customer**, type a price (for example 4500), tap **Create payment code**.
