@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naira Tap</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#14201A;background:#F4F5EF;line-height:1.5}
+h1{margin-bottom:4px}a{color:#0B6E4F}code{background:#fff;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<img src="/icon-192.png" width="72" height="72" alt="">
+<h1>Naira Tap</h1>
+<p>An Android app for shops. Set a price in naira, show a Solana Pay code, and let the customer pay with the token they hold. Amounts come from live CoinGecko prices, with a liquidity check before a token is accepted.</p>
+<p>This site is the app's price service. The app calls <code>/api/quote</code> here, which calls the CoinGecko API with a key that never leaves the server.</p>
+<p>Privacy: the price service receives only the shop's currency, price and token list. It stores nothing. Wallet addresses never reach it.</p>
+<p><a href="https://www.coingecko.com/en/api">Data by CoinGecko API</a></p>
+</body>
+</html>
