@@ -120,7 +120,7 @@ export async function buildPaymentTx(opts: {
   const {
     context: { slot: minContextSlot },
     value: latestBlockhash,
-  } = await connection.getLatestBlockhashAndContext('finalized')
+  } = await connection.getLatestBlockhashAndContext('confirmed')
   const message = new TransactionMessage({
     payerKey: payer,
     recentBlockhash: latestBlockhash.blockhash,

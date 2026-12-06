@@ -140,10 +140,12 @@ export default function PayScreen() {
       console.warn('pay', e, (e as Error)?.stack)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       const msg = formatError(e)
-      if (/Cancellation|authoriz|auth token/i.test(msg)) {
+      if (/Cancellation|Timeout|authoriz|auth token/i.test(msg)) {
         // The wallet session ended (some wallets expire it). Start a fresh one.
         await disconnect().catch(() => {})
         setSendError('The wallet closed the request. Connect your wallet again, then pay.')
+      } else if (/payloads invalid|BlockhashNotFound|block height exceeded/i.test(msg)) {
+        setSendError('The wallet could not send it in time, so nothing was paid. Tap Pay again.')
       } else {
         setSendError(msg)
       }
